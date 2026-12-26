@@ -118,7 +118,8 @@ function maker(canvas) {
       gl.uniform2f(u.size, w, h); gl.uniform1f(u.split, sp); gl.uniform1f(u.grain, [0, .03, .052][s.g] * k); gl.uniform1f(u.cell, cell(L)); gl.uniform1f(u.sharp, clamp(sh, -.85, 1.5)); gl.uniform1f(u.rad, Math.max(1, L / 2400)); gl.uniform1f(u.clar, s.cl * (s.cl > 0 ? .17 : .11) * k); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
 }
 let R = null; try { R = maker($('view')); } catch (e) { console.error(e); }
-if (!R) say('This browser can’t run the photo engine. Update iOS to 15 or later, or open the page in Safari or Chrome.');
+const NOGL = 'This browser can’t run the photo engine. Update iOS to 15 or later, or open the page in Safari or Chrome.';
+if (!R) { say(NOGL); $('stick').hidden = true; }
 const P = () => prepOn && tgt ? tgt.prep : null;
 let todo = 0;
 const paint = (mode = 2) => { todo = Math.max(todo, mode); if (paint.on) return; paint.on = 1; requestAnimationFrame(() => { const m = todo; todo = paint.on = 0; if (!R || !tgt || !ready) return; if (m > 0) R.table(m === 1 ? 17 : 33); R.draw(split); }); }; // 0 redraw, 1 quick table while dragging, 2 full table
@@ -273,7 +274,7 @@ function scene() {
 }
 
 merge(); setTarget(scene(), 'Sample', null, 'other', null); strip();
-(async () => { try { say('Loading film simulations…'); for (const f of ['sims-colour.json', 'sims-mono.json']) { const r = await fetch(f); if (!r.ok) throw 0; (await r.json()).forEach(Fuji.addTable); } ready = true; say(''); paint(); thumbs(); } catch { say('The film simulations didn’t load. Check your connection and reload the page.'); } })();
+(async () => { try { say('Loading film simulations…'); for (const f of ['sims-colour.json', 'sims-mono.json']) { const r = await fetch(f); if (!r.ok) throw 0; (await r.json()).forEach(Fuji.addTable); } ready = true; say(R ? '' : NOGL); paint(); thumbs(); } catch { say('The film simulations didn’t load. Check your connection and reload the page.'); } })();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
