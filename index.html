@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tonecopy</title>
+<meta name="description" content="Fujifilm film simulations and recipes for photos from any camera.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tonecopy"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e4e4e4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:"Schibsted Grotesk";font-weight:400;font-display:swap;src:url(fonts/400.woff2) format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:500;font-display:swap;src:url(fonts/500.woff2) format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:700;font-display:swap;src:url(fonts/700.woff2) format("woff2")}
+/* Neutral greys only, so the surroundings never bias how a photo's colour looks. One accent: vermilion. */
+:root{color-scheme:light dark;--bg:light-dark(#e4e4e4,#191919);--card:light-dark(#fff,#262626);--ink:light-dark(#141414,#f1f1f1);--soft:light-dark(#575757,#ababab);--line:light-dark(#c6c6c6,#414141);--hot:light-dark(#c9341b,#ff6a4d);--on:light-dark(#fff,#1a0905)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:24px;line-height:1.05;letter-spacing:-.02em}h2{font-size:22px;line-height:1.15}a{color:var(--hot)}
+button,.btn{font:500 16px/1.2 inherit;font-family:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:9px 15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.go{background:var(--hot);border-color:var(--hot);color:var(--on)}button:disabled{opacity:.45;cursor:default}
+:focus-visible,label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+input[type=text],select{font:16px inherit;font-family:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}main{max-width:1240px;margin:auto;padding:0 16px calc(40px + env(safe-area-inset-bottom))}.note{color:var(--soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{max-width:1240px;margin:auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#msg{color:var(--hot);padding-bottom:8px}
+#edit{display:grid;gap:10px}#left{display:contents}
+#stick{position:sticky;top:env(safe-area-inset-top);z-index:2;background:var(--bg);padding-block:4px 6px}
+#stage{position:relative;display:grid;place-items:center;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wrap{position:relative;line-height:0}#view{max-width:100%;max-height:42vh;max-height:42dvh;display:block;border-radius:6px}
+#tB{left:8px}#tA{right:8px}#wrap>small{position:absolute;bottom:8px;font-size:13px;line-height:1;padding:5px 8px;border-radius:6px;background:#000a;color:#fff;pointer-events:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}#cats button{flex:none;border-radius:22px;padding:8px 14px}#cats [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#strip{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;margin-inline:-16px;padding:3px 16px 6px;scroll-padding-inline:16px;scrollbar-width:thin}
+#strip button{flex:none;width:92px;display:block;padding:0;border:0;background:none;border-radius:8px;text-align:left}#strip canvas{width:92px;height:92px;border-radius:8px;display:block;background:var(--line)}
+#strip span{display:block;font-size:13px;line-height:1.2;padding:5px 1px 0;overflow-wrap:anywhere}#strip [aria-pressed=true] canvas{box-shadow:0 0 0 3px var(--hot)}#strip [aria-pressed=true] span{font-weight:700}
+#acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel{background:var(--card);border-radius:14px;padding:6px 14px 14px}
+#groups{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 -14px 8px;padding:0 6px;scrollbar-width:none}
+#groups button{flex:1 0 auto;border:0;background:none;border-radius:0;padding:10px 9px;border-bottom:3px solid transparent;color:var(--soft)}#groups [aria-pressed=true]{color:var(--ink);border-color:var(--hot)}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;padding-top:4px}.row label,.row b{font-weight:500}
+.row output{font-variant-numeric:tabular-nums;color:var(--soft)}.row input{grid-column:1/-1;width:100%;height:34px;margin:0;accent-color:var(--hot);touch-action:pan-y}
+.seg{grid-column:1/-1;display:flex;background:var(--bg);border-radius:10px;padding:3px;margin:4px 0 6px}.seg button{flex:1;border:0;background:none;border-radius:8px;padding:6px}.seg [aria-pressed=true]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.chk input{width:22px;height:22px;accent-color:var(--hot)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#about{margin-top:22px}details summary{min-height:44px;cursor:pointer;font-weight:500;padding-top:10px}details p{margin-bottom:10px;max-width:68ch}
+@media(min-width:860px){#edit{grid-template-columns:minmax(0,1fr) 350px;align-items:start;gap:20px}#left{display:grid;gap:10px}#stick{position:static}#view{max-height:56vh}#side{position:sticky;top:8px}}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(460px,calc(100vw - 24px));max-height:92dvh}dialog::backdrop{background:#000a}
+dialog form,dialog>div{display:grid;gap:12px}dialog img{max-width:100%;max-height:40dvh;margin:auto;display:block;border-radius:6px}
+</style>
+<header><h1>Tonecopy</h1><label class="btn go">Open photo<input type="file" id="fTgt" accept="image/*,.heic,.heif"></label></header>
+<main>
+  <p id="msg" class="note" role="status" hidden></p>
+  <div id="edit">
+    <div id="left">
+      <div id="stick"><div id="stage" role="button" tabindex="0" aria-label="Press and hold to see the original photo"><div id="wrap"><canvas id="view" width="3" height="2"></canvas>
+        <small id="tB">Hold to see original</small><small id="tA"></small></div></div></div>
+      <div id="picker"><div id="cats" role="group" aria-label="Recipe groups"></div><p id="empty" class="note" style="padding:14px 0" hidden></p><div id="strip" style="margin-top:10px"></div></div>
+    </div>
+    <div id="side">
+      <div id="panel"><div id="groups"></div><div id="rows"></div></div>
+      <div id="acts" style="margin-top:12px"><button id="save" class="go">Save photo</button><button id="keep">Save my recipe</button><button id="undo" disabled>Undo</button><button id="reset">Reset recipe</button></div>
+    </div>
+  </div>
+  <details id="about"><summary>About the recipes and credits</summary>
+    <p>Recipes hold the settings published by their authors, mostly on <a href="https://fujixweekly.com/">Fuji X Weekly</a>. A finished photo has already been processed by its own camera, so results come close to a Fujifilm camera without matching it exactly. Recipes that suggest brightening in camera start with a third of a stop here.</p>
+    <p>Colour simulations are adapted from <a href="https://github.com/abpy/FujifilmCameraProfiles">FujifilmCameraProfiles by abpy</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>: the adapted tables carry the same licence and can’t be sold. Photos you make are yours. Black and white and sepia are adapted from Stuart Sowerby’s Fujifilm X-Trans III set, via <a href="https://github.com/cedeber/hald-clut">hald-clut</a> (GPL-3.0). Forte Chrome is an estimate.</p>
+    <p>Not affiliated with Fujifilm, Kodak, CineStill or Fuji X Weekly. Photos are processed on your device. JPGs keep their original date, camera and location details when saved.</p></details>
+  <details id="backup"><summary>Back up my recipes</summary><p>Your recipes live on this device only. Clearing Safari’s website data or deleting the app can remove them, so keep a copy.</p><div class="two" style="max-width:420px"><button type="button" id="bOut">Back up</button><label class="btn">Restore<input type="file" id="bIn" accept=".json,application/json"></label></div><p class="note" id="bN" role="status" style="padding-top:8px"></p></details>
+
+<dialog id="dName"><form method="dialog"><h2 id="dnT">Save my recipe</h2><label for="pname">Name</label><input type="text" id="pname" maxlength="40" autocomplete="off"><p class="note" id="dnE" role="status"></p><div class="two"><button type="button" data-x>Cancel</button><button class="go" id="dnOk">Save</button></div></form></dialog>
+<dialog id="dOut"><div><h2>Your photo is ready</h2><img id="outImg" alt="Finished photo"><div><b>To save to iPhone Photos</b><ol style="margin:4px 0 0;padding-left:22px"><li>Tap Save or share.</li><li>Choose Save Image.</li></ol></div><p class="note" id="outN" role="status"></p><div class="two"><button type="button" data-x>Close</button><button class="go" id="outGo">Save or share</button></div></div></dialog>
+<dialog id="dDel"><div><h2 id="delT"></h2><p>This can’t be undone.</p><div class="two"><button type="button" data-x>Keep it</button><button class="go" id="delGo">Delete</button></div></div></dialog>
+</main>
+
+<script src="engine.js"></script><script src="recipes.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), wait = ms => new Promise(r => setTimeout(r, ms));
+const cv = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
+const say = t => { $('msg').textContent = t || ''; $('msg').hidden = !t; };
+let cur = RECIPES[0], sim = cur.sim, s = { ...cur.set }, hist = [], tgt = null, prepOn = true, cam = 'other', group = 'Recipe', cat = 'pop', split = 0, ready = false;
+
+/* ---------- drawing ---------- */
+const VS = `#version 300 es
+in vec2 p;out vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}`;
+const FS = `#version 300 es
+precision highp float;precision highp sampler3D;in vec2 uv;out vec4 o;
+uniform sampler2D img,soft;uniform sampler3D lut;uniform vec2 size;uniform float split,grain,cell,sharp,rad,clar,n;
+float h(ivec2 c){uvec2 q=uvec2(c+ivec2(40000))*uvec2(1597334673u,3812015801u);uint n=(q.x^q.y)*1597334673u;n^=n>>15;n*=2246822519u;n^=n>>13;uint m=n*3266489917u;m^=m>>16;return (float(n>>8)+float(m>>8))/16777216.-1.;}
+float noise(vec2 x){vec2 i=floor(x),f=x-i;f=f*f*(3.-2.*f);ivec2 c=ivec2(i);return mix(mix(h(c),h(c+ivec2(1,0)),f.x),mix(h(c+ivec2(0,1)),h(c+ivec2(1,1)),f.x),f.y);}
+const vec3 Y=vec3(.2126,.7152,.0722);
+void main(){vec3 c=texture(img,uv).rgb;if(uv.x<split){o=vec4(c,1);return;}
+ if(sharp!=0.){vec2 d=rad/size;vec3 b=(texture(img,uv+vec2(d.x,0)).rgb+texture(img,uv-vec2(d.x,0)).rgb+texture(img,uv+vec2(0,d.y)).rgb+texture(img,uv-vec2(0,d.y)).rgb+texture(img,uv+d*.7).rgb+texture(img,uv-d*.7).rgb+texture(img,uv+vec2(d.x,-d.y)*.7).rgb+texture(img,uv+vec2(-d.x,d.y)*.7).rgb)/8.;
+  c=sharp>0.?clamp(c+dot(c-b,Y)*sharp,0.,1.):mix(c,b,-sharp);}
+ if(clar!=0.){float l=dot(c,Y),d=l-dot(texture(soft,uv).rgb,Y);d=d/(1.+3.*abs(d));c=clamp(c+d*clar*4.*l*(1.-l),0.,1.);}
+ c=texture(lut,c*(n-1.)/n+.5/n).rgb;
+ if(grain>0.){vec2 px=uv*size;float g;if(cell<1.3)g=h(ivec2(px))*2.4*min(1.,cell*1.15);else{mat2 m=mat2(.829,.559,-.559,.829);g=(noise(m*px/cell)*.8+noise(m*px/cell*1.9+71.)*.45)*3.2;}
+  float l=dot(c,vec3(.3,.59,.11));c+=g*grain*(.35+2.6*l*(1.-l));}
+ o=vec4(c+(h(ivec2(uv*size)+977)*.5)/255.,1);}`;
+const cell = L => (s.gs ? 1.05 : .55) / 1000 * L;
+function maker(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: false, preserveDrawingBuffer: true, antialias: false }); if (!gl) return null;
+  const pr = gl.createProgram();
+  for (const [t, c] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const x = gl.createShader(t); gl.shaderSource(x, c); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(pr, x); }
+  gl.linkProgram(pr); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const u = Object.fromEntries(['img', 'soft', 'lut', 'size', 'split', 'grain', 'cell', 'sharp', 'rad', 'clar', 'n'].map(n => [n, gl.getUniformLocation(pr, n)]));
+  [[0, gl.TEXTURE_2D, u.img], [1, gl.TEXTURE_3D, u.lut], [2, gl.TEXTURE_2D, u.soft]].forEach(([i, k, loc]) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(k, gl.createTexture()); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(k, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(k, p, gl.CLAMP_TO_EDGE); gl.uniform1i(loc, i); });
+  gl.getError();
+  return { gl, max: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    image(src, soft) { canvas.width = src.width; canvas.height = src.height; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.activeTexture(gl.TEXTURE2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, soft); return gl.drawingBufferWidth === src.width && !gl.getError(); },
+    table(n) { gl.activeTexture(gl.TEXTURE1); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, n, n, n, 0, gl.RGBA, gl.FLOAT, Fuji.lut(n, sim, s, P())); gl.uniform1f(u.n, n); },
+    draw(sp) { const w = canvas.width, h = canvas.height, L = Math.max(w, h), k = s.strength / 100, sh = s.sh * (s.sh > 0 ? .22 : .11) * k - (prepOn ? P().soft : 0);
+      gl.uniform2f(u.size, w, h); gl.uniform1f(u.split, sp); gl.uniform1f(u.grain, [0, .03, .052][s.g] * k); gl.uniform1f(u.cell, cell(L)); gl.uniform1f(u.sharp, clamp(sh, -.85, 1.5)); gl.uniform1f(u.rad, Math.max(1, L / 2400)); gl.uniform1f(u.clar, s.cl * (s.cl > 0 ? .17 : .11) * k); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+}
+let R = null; try { R = maker($('view')); } catch (e) { console.error(e); }
+if (!R) say('This browser can’t run the photo engine. Update iOS to 15 or later, or open the page in Safari or Chrome.');
+const P = () => prepOn && tgt ? tgt.prep : null;
+let todo = 0;
+const paint = (mode = 2) => { todo = Math.max(todo, mode); if (paint.on) return; paint.on = 1; requestAnimationFrame(() => { const m = todo; todo = paint.on = 0; if (!R || !tgt || !ready) return; if (m > 0) R.table(m === 1 ? 17 : 33); R.draw(split); }); }; // 0 redraw, 1 quick table while dragging, 2 full table
+
+/* ---------- opening photos ---------- */
+const dims = i => [i.naturalWidth || i.width, i.naturalHeight || i.height], ctx = c => c.getContext('2d', { willReadFrequently: true });
+function shrink(src, long) { const [w, h] = dims(src), k = Math.min(1, long / Math.max(w, h)), c = cv(w * k, h * k), x = ctx(c); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c; }
+const pixels = c => ctx(c).getImageData(0, 0, c.width, c.height).data;
+function blurred(src) { // small, heavily softened copy: the "surroundings" that Clarity compares against
+  const c = shrink(src, 200), x = ctx(c), w = c.width, h = c.height, d = x.getImageData(0, 0, w, h), p = d.data, r = 3, t = new Float32Array(p.length);
+  for (let n = 0; n < 2; n++) { for (const [from, to, dx, dy] of [[p, t, 1, 0], [t, p, 0, 1]]) for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) for (let q = 0; q < 3; q++) { let v = 0; for (let j = -r; j <= r; j++) v += from[(clamp(y + j * dy, 0, h - 1) * w + clamp(i + j * dx, 0, w - 1)) * 4 + q]; to[(y * w + i) * 4 + q] = v / (2 * r + 1); } }
+  x.putImageData(d, 0, 0); return c;
+}
+const load = file => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 4e3); }; i.onerror = () => { URL.revokeObjectURL(u); no(Error(/hei[cf]/i.test(file.name + file.type) ? 'This browser can’t open HEIC photos. On an iPhone, choose the photo from Photos; on a computer, export it as JPG first.' : 'That file didn’t open. Try a JPG or HEIC. If it’s a very large 360 photo, export a smaller version first.')); }; i.src = u; });
+function setTarget(src, name, file, kind, seg) {
+  const [w, h] = dims(src), p = shrink(src, Math.min(1500, R ? R.max : 1500)); if (!pixels(shrink(p, 8)).some((v, i) => i % 4 < 3 && v > 0)) throw Error('That photo is too large for this phone to open. Export a smaller version and try again.');
+  cam = kind; const an = Fuji.analyse(pixels(shrink(p, 400))), k = Math.min(p.width, p.height), c = cv(84, 84); ctx(c).drawImage(p, (p.width - k) / 2, (p.height - k) / 2, k, k, 0, 0, 84, 84);
+  tgt = { an, prep: Fuji.prep(an, cam), file, src: file ? null : src, seg, w, h, name, mini: pixels(c) }; if (R) R.image(p, blurred(p)); rows(); paint(); thumbs();
+}
+$('fTgt').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; say('Opening…'); try { const [img, buf] = await Promise.all([load(f), f.slice(0, 1 << 20).arrayBuffer()]); setTarget(img, f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 60) || 'photo', f, Fuji.camera(buf), Fuji.exif(buf)); say(''); $('strip').scrollLeft = 0; } catch (x) { say(x.message || 'That photo couldn’t be opened.'); } };
+
+/* ---------- recipe strip, previewed on the open photo ---------- */
+const CATS = [['pop', 'Popular'], ['travel', 'Travel'], ['portrait', 'Portraits'], ['landscape', 'Landscapes'], ['bw', 'Black and white'], ['sim', 'Simulations'], ['mine', 'Mine']];
+$('cats').innerHTML = CATS.map(([k, n]) => `<button type="button" data-c="${k}">${n}</button>`).join('');
+$('cats').onclick = e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; strip(); $('strip').scrollLeft = 0; } };
+let mine = [], cache = new Map(), run = 0;
+const list = () => cat === 'mine' ? mine : [...RECIPES, ...SIMS].filter(r => r.tags.split(' ').includes(cat));
+function strip() {
+  document.querySelectorAll('#cats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === cat)); const l = list();
+  $('empty').hidden = l.length > 0; $('empty').textContent = 'Adjust any recipe, then press “Save my recipe” to keep your version here.';
+  $('strip').replaceChildren(...l.map(r => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = r.id; b.setAttribute('aria-pressed', r.id === cur.id); const c = cv(84, 84), t = document.createElement('span'); t.textContent = r.name; b.append(c, t); b.onclick = () => choose(r); const got = cache.get(r.id); if (got) c.getContext('2d').putImageData(got, 0, 0); return b; }));
+  fill();
+}
+async function fill() {
+  const me = ++run; if (!tgt || !ready) return; const px = tgt.mini;
+  for (const b of [...$('strip').children]) { const id = b.dataset.id; if (cache.has(id)) continue; const r = list().find(x => x.id === id); if (!r) continue;
+    const f = Fuji.grade(r.sim, r.set, P()), d = new ImageData(84, 84); for (let i = 0; i < px.length; i += 4) { const v = f(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255); d.data[i] = v[0] * 255; d.data[i + 1] = v[1] * 255; d.data[i + 2] = v[2] * 255; d.data[i + 3] = 255; }
+    cache.set(id, d); b.firstChild.getContext('2d').putImageData(d, 0, 0); await wait(0); if (me !== run) return; }
+}
+const thumbs = () => { cache.clear(); fill(); };
+function choose(r, keep) { if (!keep) hist.push([cur, sim, s]); cur = r; sim = r.sim; s = { ...r.set }; document.querySelectorAll('#strip button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === r.id)); rows(); paint(); }
+
+/* ---------- controls, as on the camera ---------- */
+const third = v => { const n = Math.round(v * 3), a = Math.abs(n), w = a / 3 | 0, f = a % 3; return n ? (n > 0 ? '+' : '−') + (w || '') + (w && f ? ' ' : '') + (f ? f + '/3' : '') : '0'; }, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+const OWS = ['Off', 'Weak', 'Strong'], F = {
+  strength: ['Strength', 0, 100, 1, v => v + '%'], ev: ['Exposure', -6, 6, 1, v => third(v / 3)], dr: ['Dynamic Range', [['100', 100], ['200', 200], ['400', 400]]], h: ['Highlight', -2, 4, .5, sg], s: ['Shadow', -2, 4, .5, sg],
+  sat: ['Saturation', -100, 100, 1, sg], c: ['Color (Fujifilm setting)', -4, 4, 1, sg], k: ['White balance', 2500, 10000, 50, v => v === 5500 ? 'As shot' : v + 'K'], r: ['Red shift', -9, 9, 1, sg], b: ['Blue shift', -9, 9, 1, sg], cc: ['Color Chrome Effect', OWS.map((n, i) => [n, i])], fx: ['Color Chrome FX Blue', OWS.map((n, i) => [n, i])], wc: ['Toning, cool to warm', -18, 18, 1, sg], mg: ['Toning, magenta to green', -18, 18, 1, sg],
+  g: ['Grain', OWS.map((n, i) => [n, i])], gs: ['Grain size', [['Small', 0], ['Large', 1]]], sh: ['Sharpness', -4, 4, 1, sg], cl: ['Clarity', -5, 5, 1, sg] };
+const G = { Recipe: ['strength'], Light: ['ev', 'dr', 'h', 's'], Colour: ['sat', 'c', 'cc', 'fx', 'k', 'r', 'b'], Texture: ['g', 'gs', 'sh', 'cl'], Photo: [] };
+$('groups').innerHTML = Object.keys(G).map(g => `<button type="button" data-g="${g}">${g}</button>`).join('');
+$('groups').onclick = e => { const g = e.target.dataset.g; if (g) { group = g; rows(); } };
+const raw = (k, v) => k === 'ev' ? Math.round(v * 3) : v, edited = () => sim !== cur.sim || Object.keys(BASE).some(k => Math.abs(s[k] - cur.set[k]) > .02), isBW = () => /^(acros|mono)/.test(sim);
+const field = k => { const [n, a, hi, st, fmt] = F[k]; if (Array.isArray(a)) return `<div class="row"><b>${n}</b><div class="seg" role="group" aria-label="${n}">${a.map(([t, v]) => `<button type="button" id="s-${k}-${v}" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${t}</button>`).join('')}</div></div>`;
+  return `<div class="row"><label for="s-${k}">${n}</label><output id="o-${k}">${fmt(raw(k, s[k]))}</output><input type="range" id="s-${k}" data-k="${k}" min="${a}" max="${hi}" step="${st}" value="${raw(k, s[k])}"></div>`; };
+const label = () => { $('tA').textContent = cur.name + (edited() ? ', edited' : ''); $('undo').disabled = !hist.length; $('reset').disabled = !edited(); };
+function rows() {
+  document.querySelectorAll('#groups button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === group)); const box = $('rows');
+  if (group === 'Recipe') {
+    box.innerHTML = `<h2 id="rn"></h2><p class="note" id="rb"></p><p id="rt" style="padding:6px 0"></p>${field('strength')}<div class="row" style="padding-top:8px"><label for="s-sim">Film simulation</label><span></span><select id="s-sim" style="grid-column:1/-1;margin-top:4px">${SIMS.map(x => `<option value="${x.sim}" ${x.sim === sim ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>${cur.mine ? '<div class="two" style="padding-top:12px"><button type="button" id="ren">Rename</button><button type="button" id="del">Delete</button></div>' : ''}`;
+    $('rn').textContent = cur.name; $('rb').textContent = cur.mine ? 'Your recipe' : cur.by; $('rt').textContent = cur.note || '';
+    if (cur.url) { const a = document.createElement('a'); a.href = cur.url; a.textContent = cur.url === FXW ? 'Fuji X Weekly' : 'See original'; a.target = '_blank'; a.rel = 'noopener'; $('rb').append(' · ', a); }
+    if (cur.mine) { $('ren').onclick = () => askName(cur); $('del').onclick = () => askDelete(cur); }
+  } else if (group === 'Photo') {
+    box.innerHTML = `<label class="chk"><input type="checkbox" id="s-prep" ${prepOn ? 'checked' : ''}>Prepare photo first</label><p class="note">Evens out exposure and colour cast, and undoes some of the processing the camera or phone added, so recipes start from a similar place.</p><div class="row" style="padding-top:10px"><label for="s-cam">Taken with</label><span></span><select id="s-cam" style="grid-column:1/-1;margin-top:4px">${Object.entries(Fuji.CAMS).map(([k, c]) => `<option value="${k}" ${k === cam ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div><p class="note" id="pi" style="padding-top:8px"></p>`;
+    $('pi').textContent = tgt ? (tgt.file ? `${tgt.name}, ${tgt.w} × ${tgt.h}` : 'This is a drawn sample. Press Open photo to use your own.') + (tgt.prep.flat ? ' Looks like a flat or log picture, so contrast is being restored.' : '') : '';
+  } else box.innerHTML = G[group].filter(k => !(isBW() && /^(sat|c|fx)$/.test(k)) && !(sim === 'sepia' && /^(sat|c|cc|fx)$/.test(k))).concat(group === 'Colour' && isBW() ? ['wc', 'mg'] : []).filter(k => !(isBW() && k === 'cc')).map(field).join('');
+  label();
+}
+let from = null; const mark = () => { from ||= [cur, sim, { ...s }]; }, done = () => { if (from) { hist.push(from); from = null; } label(); };
+$('rows').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; mark(); const v = +e.target.value; s[k] = k === 'ev' ? v / 3 : v; $('o-' + k).textContent = F[k][4](v); paint(/^(sh|cl)$/.test(k) ? 0 : 1); });
+$('rows').addEventListener('change', e => { const id = e.target.id;
+  if (id === 's-prep') { prepOn = e.target.checked; paint(); thumbs(); } else if (id === 's-cam') { cam = e.target.value; tgt.prep = Fuji.prep(tgt.an, cam); paint(); thumbs(); }
+  else if (id === 's-sim') { mark(); sim = e.target.value; done(); paint(); } else { done(); paint(); } });
+$('rows').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; mark(); s[b.dataset.k] = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); done(); paint(); });
+$('undo').onclick = () => { if (hist.length) { [cur, sim, s] = hist.pop(); s = { ...s }; document.querySelectorAll('#strip button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === cur.id)); rows(); paint(); } };
+$('reset').onclick = () => { mark(); sim = cur.sim; s = { ...cur.set }; done(); rows(); paint(); };
+
+/* ---------- press and hold to see the original ---------- */
+let holdT = 0;
+const show = on => { clearTimeout(holdT); if (split === +on) return; split = +on; $('tB').textContent = on ? 'Original' : 'Hold to see original'; $('tA').hidden = on; paint(0); };
+$('stage').onpointerdown = e => { if (e.button) return; $('stage').setPointerCapture(e.pointerId); clearTimeout(holdT); holdT = setTimeout(show, 110, true); }; // short pause so scrolling past doesn't flash it
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) $('stage').addEventListener(n, () => show(false));
+$('stage').addEventListener('touchmove', e => { if (split && e.cancelable) e.preventDefault(); }, { passive: false }); // a wandering finger keeps the original up
+$('stage').oncontextmenu = e => e.preventDefault();
+$('stage').onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); show(true); } };
+$('stage').onkeyup = () => show(false);
+
+/* ---------- saving the finished photo ---------- */
+const give = async (blob, name) => { // true once handed over
+  const f = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f] }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); return true;
+};
+let out = null, outURL = '';
+async function render() {
+  const src = tgt.file ? await load(tgt.file) : tgt.src, [w, h] = dims(src);
+  for (let area = 16.7e6; area > 1e6; area /= 2) { // iPhones refuse canvases above about 16.7 megapixels
+    const k = Math.min(1, Math.sqrt(area / (w * h)), R.max / Math.max(w, h)), c = shrink(src, Math.floor(Math.max(w, h) * k)), g = cv(1, 1), r = maker(g); let blob = null;
+    if (r && r.image(c, blurred(c))) { r.table(33); r.draw(-1); if (!r.gl.getError()) blob = await new Promise(ok => g.toBlob(ok, 'image/jpeg', .94)); }
+    r?.gl.getExtension('WEBGL_lose_context')?.loseContext(); const size = [c.width, c.height]; c.width = c.height = 1;
+    if (blob) return { blob: tgt.seg ? Fuji.withExif(blob, tgt.seg) : blob, size, cut: size[0] < w };
+  }
+  throw Error('Your phone ran out of memory for a photo this size. Close some tabs and try again.');
+}
+$('save').onclick = async () => {
+  if (!R || !ready) return; const b = $('save'); b.disabled = true; b.textContent = 'Preparing…'; say(''); await wait(30);
+  try { const r = await render(); out = r.blob; if (outURL) URL.revokeObjectURL(outURL); $('outImg').src = outURL = URL.createObjectURL(out);
+    $('outN').textContent = `${r.size[0]} × ${r.size[1]}, ${(out.size / 1e6).toFixed(1)} MB${r.cut ? ', reduced from your original to fit the phone’s limit' : ''}`; $('dOut').showModal();
+  } catch (e) { say(e.message || 'The photo couldn’t be saved.'); }
+  b.disabled = false; b.textContent = 'Save photo';
+};
+const tidy = t => t.normalize('NFKD').replace(/[^\w -]/g, '');
+$('outGo').onclick = async () => { try { if (await give(out, `${tidy(tgt.name) || 'photo'} ${tidy(cur.name)}.jpg`)) $('dOut').close(); } catch { $('outN').textContent = 'That didn’t save. Press and hold the picture, then choose Save to Photos.'; } };
+
+/* ---------- my recipes, kept on this device ---------- */
+const LS = 'tonecopy.recipes', local = () => { try { const a = JSON.parse(localStorage.getItem(LS)); return Array.isArray(a) ? a : []; } catch { return []; } };
+const put = a => { try { localStorage.setItem(LS, JSON.stringify(a)); navigator.storage?.persist?.().catch(() => {}); return true; } catch { return false; } };
+const clean = r => { if (!r || typeof r !== 'object' || !SIMS.some(x => x.sim === r.sim) || !r.name) return null; const set = { ...BASE }; for (const k in BASE) if (Number.isFinite(r.set?.[k])) set[k] = r.set[k]; return { id: String(r.id), name: String(r.name).slice(0, 40), sim: r.sim, set, note: String(r.note || '').slice(0, 200), made: +r.made || 0, mine: 1, tags: 'mine' }; };
+function merge() { mine = local().map(clean).filter(Boolean).sort((a, b) => b.made - a.made); if (cur.mine) { const n = mine.find(r => r.id === cur.id); if (n && n.name !== cur.name) { cur = n; rows(); } } if (cat === 'mine') strip(); }
+let editing = null;
+function askName(r) { editing = r || null; $('dnT').textContent = r ? 'Rename recipe' : 'Save my recipe'; $('pname').value = r ? r.name : (cur.name + (cur.mine ? ' 2' : ', my version')).slice(0, 40); $('dnE').textContent = r ? '' : 'Saves the simulation and every setting as they are now.'; $('dName').showModal(); $('pname').select(); }
+$('keep').onclick = () => askName();
+$('dName').querySelector('form').onsubmit = e => {
+  e.preventDefault(); const name = $('pname').value.trim(), r = editing; if (!name) { $('dnE').textContent = 'Give it a name first.'; return; }
+  const id = 'r' + Date.now().toString(36), next = r ? local().map(q => q.id === r.id ? { ...q, name } : q) : [...local(), { id, name, made: Date.now(), sim, set: { ...s }, note: cur.mine ? cur.note || '' : 'Based on ' + cur.name + '.' }];
+  if (!put(next)) { $('dnE').textContent = 'That didn’t save. This phone may be out of storage, or Safari may be in private mode.'; return; }
+  merge(); if (!r) { cat = 'mine'; strip(); const got = mine.find(x => x.id === id); if (got) choose(got, true); } $('dName').close();
+};
+function askDelete(r) { $('delT').textContent = `Delete “${r.name}”?`; $('dDel').showModal(); $('delGo').onclick = () => { put(local().filter(q => q.id !== r.id)); hist = []; choose(RECIPES[0], true); merge(); $('dDel').close(); }; }
+$('bOut').onclick = async () => { const a = local(); if (!a.length) { $('bN').textContent = 'You haven’t saved any recipes yet.'; return; } try { await give(new Blob([JSON.stringify({ app: 'tonecopy', recipes: a }, null, 1)], { type: 'application/json' }), 'tonecopy recipes.json'); } catch { $('bN').textContent = 'The backup didn’t save. Try again.'; } };
+$('bIn').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const got = JSON.parse(await f.text()).recipes.map(clean).filter(Boolean), have = new Set(local().map(r => r.id)), add = got.filter(r => !have.has(r.id)); if (add.length && !put([...local(), ...add])) throw 0; merge(); $('bN').textContent = add.length ? `${add.length} recipe${add.length > 1 ? 's' : ''} restored. Find them under Mine.` : 'Everything in that backup is already here.'; } catch { $('bN').textContent = 'That doesn’t look like a Tonecopy backup.'; } };
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+/* ---------- a drawn sample, so there is something to try straight away ---------- */
+function scene() {
+  const c = cv(1200, 800), x = c.getContext('2d'), gr = (y0, y1, ...s) => { const g = x.createLinearGradient(0, y0, 0, y1); s.forEach((v, i) => g.addColorStop(i / (s.length - 1), v)); return g; };
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const ridge = (y, amp, col, f) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, 800); for (let i = 0; i <= 1200; i += 6) x.lineTo(i, y + Math.sin(i / f + y) * amp + Math.sin(i / f * 2.7 + y * 2) * amp * .35 + rnd() * 2); x.lineTo(1200, 800); x.fill(); };
+  {
+    x.fillStyle = gr(0, 470, '#3f86d6', '#8fbfe9', '#dcebf5'); x.fillRect(0, 0, 1200, 800);
+    x.filter = 'blur(9px)'; x.fillStyle = '#ffffffd0'; for (const [a, b, r] of [[210, 150, 60], [280, 135, 75], [360, 155, 55], [820, 95, 40], [880, 85, 55], [950, 100, 38]]) { x.beginPath(); x.ellipse(a, b, r * 1.5, r * .55, 0, 0, 7); x.fill(); } x.filter = 'none';
+    ridge(430, 14, '#7f9bb0', 150); x.fillStyle = gr(465, 800, '#3d8fa6', '#1d6480', '#0f4257'); x.fillRect(0, 465, 1200, 335);
+    for (let i = 0; i < 420; i++) { const y = 470 + rnd() ** 1.6 * 320, w = 8 + (y - 465) / 6; x.fillStyle = `rgba(225,243,248,${.08 + rnd() * .22})`; x.fillRect(rnd() * 1200, y, w * (1 + rnd()), 1 + (y - 465) / 150); }
+    x.fillStyle = '#5d6b3c'; x.beginPath(); x.moveTo(640, 800); x.bezierCurveTo(690, 590, 800, 520, 960, 505); x.bezierCurveTo(1080, 495, 1150, 510, 1200, 520); x.lineTo(1200, 800); x.fill();
+    x.fillStyle = '#7f8f4e'; x.beginPath(); x.moveTo(760, 590); x.bezierCurveTo(850, 520, 1000, 500, 1200, 520); x.lineTo(1200, 580); x.bezierCurveTo(1050, 540, 900, 560, 760, 590); x.fill();
+    x.fillStyle = '#6f675c'; x.beginPath(); x.moveTo(640, 800); x.lineTo(700, 655); x.lineTo(775, 640); x.lineTo(800, 700); x.lineTo(880, 720); x.lineTo(900, 800); x.fill();
+    const t = x.createLinearGradient(925, 0, 1015, 0); t.addColorStop(0, '#fbf8f1'); t.addColorStop(.55, '#ece6da'); t.addColorStop(1, '#a9a69f'); x.fillStyle = t; x.beginPath(); x.moveTo(938, 250); x.lineTo(1002, 250); x.lineTo(1018, 520); x.lineTo(922, 520); x.fill();
+    x.fillStyle = '#c4392b'; x.beginPath(); x.moveTo(933, 335); x.lineTo(1007, 335); x.lineTo(1012, 410); x.lineTo(928, 410); x.fill(); x.fillStyle = '#3a3a3c'; x.fillRect(928, 240, 84, 12); x.fillStyle = '#f5dc92'; x.fillRect(947, 200, 46, 40); x.fillStyle = '#c4392b'; x.beginPath(); x.moveTo(938, 200); x.lineTo(970, 165); x.lineTo(1002, 200); x.fill(); x.fillStyle = '#e9e2d3'; x.fillRect(1030, 458, 90, 62); x.fillStyle = '#8c3a2c'; x.beginPath(); x.moveTo(1020, 460); x.lineTo(1075, 422); x.lineTo(1130, 460); x.fill(); x.fillStyle = '#44525c'; x.fillRect(1052, 478, 18, 22); x.fillRect(1084, 478, 18, 22);
+    x.fillStyle = '#f4f1ea'; x.beginPath(); x.moveTo(300, 575); x.lineTo(300, 455); x.lineTo(375, 575); x.fill(); x.beginPath(); x.moveTo(290, 575); x.lineTo(290, 480); x.lineTo(245, 575); x.fill(); x.fillStyle = '#c4392b'; x.beginPath(); x.moveTo(235, 583); x.lineTo(385, 583); x.lineTo(360, 610); x.lineTo(258, 610); x.fill();
+  }
+  return c;
+}
+
+merge(); setTarget(scene(), 'Sample', null, 'other', null); strip();
+(async () => { try { say('Loading film simulations…'); for (const f of ['sims-colour.json', 'sims-mono.json']) { const r = await fetch(f); if (!r.ok) throw 0; (await r.json()).forEach(Fuji.addTable); } ready = true; say(''); paint(); thumbs(); } catch { say('The film simulations didn’t load. Check your connection and reload the page.'); } })();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body></html>
